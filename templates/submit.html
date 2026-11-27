@@ -1,0 +1,21 @@
+{{define "content"}}
+<div class="auth-container">
+    <div class="auth-card">
+        <p class="auth-subtitle">You can Create your post here</p>
+
+        <form action="/submit" method="POST" class="auth-form" autocomplete="off">
+            <div class="form-group">
+                <label for="title">Post Title</label>
+                <input type="text" id="title" name="title" placeholder="" required>
+            </div>
+
+            <div class="form-group">
+                <label for="url">Post URL</label>
+                <input type="text" id="url" name="url" placeholder="" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Create Post</button>
+        </form>
+
+    </div>
+</div>
+{{end}}

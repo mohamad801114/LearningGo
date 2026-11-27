@@ -1,0 +1,61 @@
+{{define "content"}}
+<div class="post-form-page">
+    <div class="container">
+        <header class="form-page-header">
+            <a href="/posts" class="back-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                Back to posts
+            </a>
+            <h1>{{if .Post}}Edit Post{{else}}Submit New Post{{end}}</h1>
+        </header>
+
+        <form action="{{if .Post}}/posts/{{.Post.ID}}/edit{{else}}/posts/new{{end}}" method="POST" class="post-form">
+            {{if .Errors}}
+                <div class="form-errors">
+                    {{range .Errors}}
+                        <p class="error">{{.}}</p>
+                    {{end}}
+                </div>
+            {{end}}
+
+            <div class="form-group">
+                <label for="title">Title <span class="required">*</span></label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    value="{{if .Post}}{{.Post.Title}}{{else}}{{.FormData.title}}{{end}}"
+                    placeholder="Enter a descriptive title"
+                    required
+                    maxlength="255"
+                    class="form-input"
+                >
+                <p class="form-hint">Max 255 characters</p>
+            </div>
+
+            <div class="form-group">
+                <label for="url">URL <span class="required">*</span></label>
+                <input
+                    type="url"
+                    id="url"
+                    name="url"
+                    value="{{if .Post}}{{.Post.URL}}{{else}}{{.FormData.url}}{{end}}"
+                    placeholder="https://example.com/article"
+                    required
+                    class="form-input"
+                >
+                <p class="form-hint">Must be a valid URL starting with http:// or https://</p>
+            </div>
+
+            <div class="form-actions">
+                <a href="/posts" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    {{if .Post}}Update Post{{else}}Submit Post{{end}}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{{end}}

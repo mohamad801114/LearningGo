@@ -1,0 +1,453 @@
+{{define "content"}}
+<div class="posts-page">
+    <!-- Page Header -->
+    <header class="posts-header">
+        <div class="container">
+            <h1>Posts</h1>
+            <p class="posts-subtitle">Discover and share interesting links</p>
+
+            <!-- Search/Filter Bar -->
+            <div class="posts-toolbar">
+                <form action="/posts" method="GET" class="search-form">
+                    <input
+                        type="search"
+                        name="q"
+                        placeholder="Search posts..."
+                        value="{{.Query}}"
+                        class="search-input"
+                    >
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    {{if .Query}}
+                        <a href="/posts" class="btn btn-outline">Clear</a>
+                    {{end}}
+                </form>
+
+                <div class="sort-options">
+                    <label for="sort">Sort by:</label>
+                    <select name="sort" id="sort" class="sort-select" onchange="this.form.submit()">
+                        <option value="new" {{if eq .OrderBy "new"}}selected{{end}}>Newest</option>
+                        <option value="popular" {{if eq .OrderBy "popular"}}selected{{end}}>Most Popular</option>
+                    </select>
+                    <input type="hidden" name="q" value="{{.Query}}">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Create Post Button (for authenticated users) -->
+    {{if .CurrentUser}}
+    <div class="container">
+        <a href="/posts/new" class="btn btn-primary create-post-btn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Submit New Post
+        </a>
+    </div>
+    {{end}}
+
+    <!-- Posts List -->
+    <main class="posts-main">
+        <div class="container">
+            {{if .Posts}}
+                <div class="posts-list" id="posts-list">
+                    {{range .Posts}}
+                        <article class="post-card" data-post-id="{{.ID}}">
+                            <div class="post-vote">
+                                <form action="/vote?post_id={{.ID}}" method="POST" class="vote-form">
+                                    <button type="submit" class="vote-btn" aria-label="Upvote" title="Upvote">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M18 15l-6-6-6 6"></path>
+                                        </svg>
+                                        <span class="vote-count">{{.VoteCount}}</span>
+                                    </button>
+                                    {{if not $.CurrentUser}}
+                                        <span class="vote-hint" title="Login to vote">🔒</span>
+                                    {{end}}
+                                </form>
+                            </div>
+
+                            <div class="post-content">
+                                <header class="post-header">
+                                    <h2 class="post-title">
+                                        <a href="{{.URL}}" target="_blank" rel="noopener noreferrer" class="post-link">
+                                            {{.Title}}
+                                        </a>
+                                    </h2>
+                                    <div class="post-meta">
+                                        <span class="post-domain">{{.URL}}</span>
+                                        <span class="post-separator">·</span>
+                                        <a href="/users/{{.UserID}}" class="post-author">{{.UserName}}</a>
+                                        <span class="post-separator">·</span>
+                                        <time class="post-time" datetime="{{.Created_At.Format "2006-01-02T15:04:05Z07:00"}}">
+                                            {{.Created_At.Format "Jan 2, 2006 at 3:04 PM"}}
+                                        </time>
+                                    </div>
+                                </header>
+
+                                <footer class="post-footer">
+                                    <div class="post-stats">
+                                        <a href="/comments?post_id={{.ID}}" class="stat-link comments-link">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                            </svg>
+                                            <span>{{.CommentCount}} comments</span>
+                                        </a>
+                                        <a href="/posts/{{.ID}}/share" class="stat-link share-link">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="18" cy="5" r="3"></circle>
+                                                <circle cx="6" cy="12" r="3"></circle>
+                                                <circle cx="18" cy="19" r="3"></circle>
+                                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                                            </svg>
+                                            <span>Share</span>
+                                        </a>
+                                        {{if eq $.CurrentUserID .UserID}}
+                                        <a href="/posts/{{.ID}}/edit" class="stat-link edit-link">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                            </svg>
+                                            <span>Edit</span>
+                                        </a>
+                                        {{end}}
+                                    </div>
+                                </footer>
+                            </div>
+                        </article>
+                    {{end}}
+                </div>
+
+                <!-- Pagination -->
+                {{if .Metadata}}
+                    <nav class="pagination" aria-label="Posts pagination">
+                        {{if .Metadata.PrevPage}}
+                            <a href="?page={{.Metadata.PrevPage}}{{if .Query}}&q={{.Query}}{{end}}{{if .OrderBy}}&sort={{.OrderBy}}{{end}}"
+                               class="pagination-btn" rel="prev">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="15 18 9 12 15 6"></polyline>
+                                </svg>
+                                Previous
+                            </a>
+                        {{else}}
+                            <span class="pagination-btn disabled">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="15 18 9 12 15 6"></polyline>
+                                </svg>
+                                Previous
+                            </span>
+                        {{end}}
+
+                        <div class="pagination-pages">
+                            {{if gt .Metadata.LastPage 1}}
+                                {{/* Page numbers passed from handler (.PageNumbers) */}}
+                                {{range .PageNumbers}}
+                                    {{if eq . $.Metadata.CurrentPage}}
+                                        <span class="pagination-page current" aria-current="page">{{.}}</span>
+                                    {{else}}
+                                        <a href="?page={{.}}{{if $.Query}}&q={{$.Query}}{{end}}{{if $.OrderBy}}&sort={{$.OrderBy}}{{end}}" class="pagination-page">{{.}}</a>
+                                    {{end}}
+                                {{end}}
+                            {{end}}
+                        </div>
+
+                        {{if .Metadata.NextPage}}
+                            <a href="?page={{.Metadata.NextPage}}{{if .Query}}&q={{.Query}}{{end}}{{if .OrderBy}}&sort={{.OrderBy}}{{end}}"
+                               class="pagination-btn" rel="next">
+                                Next
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="9 18 15 12 9 6"></polyline>
+                                </svg>
+                            </a>
+                        {{else}}
+                            <span class="pagination-btn disabled">
+                                Next
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="9 18 15 12 9 6"></polyline>
+                                </svg>
+                            </span>
+                        {{end}}
+                    </nav>
+
+                    <p class="pagination-info">
+                        Page {{.Metadata.CurrentPage}} of {{.Metadata.LastPage}}
+                        ({{.Metadata.TotalRecords}} posts total)
+                    </p>
+                {{end}}
+            {{else}}
+                <div class="empty-state">
+                    <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    <h2>No posts yet</h2>
+                    <p>{{if .Query}}No posts match "{{.Query}}". Try a different search.{{else}}Be the first to share something interesting!{{end}}</p>
+                    {{if .CurrentUser}}
+                        <a href="/posts/new" class="btn btn-primary">Create the first post</a>
+                    {{else}}
+                        <a href="/register" class="btn btn-primary">Join to post</a>
+                    {{end}}
+                </div>
+            {{end}}
+        </div>
+    </main>
+</div>
+{{end}}
+
+
+{{define "post-detail"}}
+<div class="post-detail-page">
+    <div class="container">
+        <!-- Back Link -->
+        <a href="/posts" class="back-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            Back to posts
+        </a>
+
+        <article class="post-detail" data-post-id="{{.Post.ID}}">
+            <!-- Vote Section -->
+            <div class="post-detail-vote">
+                <form action="/posts/{{.Post.ID}}/vote" method="POST" class="vote-form">
+                    {{if .Post.UserVoted}}
+                        <button type="submit" class="vote-btn voted large" aria-label="Remove upvote">
+                            <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
+                                <path d="M18 15l-6-6-6 6"></path>
+                            </svg>
+                            <span class="vote-count">{{.Post.VoteCount}}</span>
+                        </button>
+                    {{else}}
+                        <button type="submit" class="vote-btn large" aria-label="Upvote">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 15l-6-6-6 6"></path>
+                            </svg>
+                            <span class="vote-count">{{.Post.VoteCount}}</span>
+                        </button>
+                    {{end}}
+                    {{if not .CurrentUser}}
+                        <p class="vote-hint">Login to vote</p>
+                    {{end}}
+                </form>
+            </div>
+
+            <div class="post-detail-content">
+                <header class="post-detail-header">
+                    <h1 class="post-detail-title">
+                        <a href="{{.Post.URL}}" target="_blank" rel="noopener noreferrer" class="post-detail-link">
+                            {{.Post.Title}}
+                        </a>
+                    </h1>
+
+                    <div class="post-detail-meta">
+                        <span class="post-detail-domain">{{.Post.Domain}}</span>
+                        <span class="post-separator">·</span>
+                        <a href="/users/{{.Post.UserID}}" class="post-detail-author">{{.Post.UserName}}</a>
+                        <span class="post-separator">·</span>
+                        <time class="post-detail-time" datetime="{{.Post.Created_At.Format "2006-01-02T15:04:05Z07:00"}}">
+                            {{.Post.Created_At.Format "January 2, 2006 at 3:04 PM"}}
+                        </time>
+                        {{if eq .CurrentUserID .Post.UserID}}
+                        <span class="post-separator">·</span>
+                        <a href="/posts/{{.Post.ID}}/edit" class="edit-link">Edit</a>
+                        {{end}}
+                    </div>
+                </header>
+
+                <div class="post-detail-link">
+                    <a href="{{.Post.URL}}" target="_blank" rel="noopener noreferrer" class="external-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <line x1="10" y1="14" x2="21" y2="3"></line>
+                        </svg>
+                        {{.Post.URL}}
+                    </a>
+                </div>
+            </div>
+        </article>
+
+        <!-- Comments Section -->
+        <section class="comments-section" id="comments">
+            <header class="comments-header">
+                <h2>{{len .Comments}} Comments</h2>
+            </header>
+
+            <!-- Add Comment Form -->
+            {{if .CurrentUser}}
+            <form action="/posts/{{.Post.ID}}/comments" method="POST" class="comment-form" id="comment-form">
+                <div class="comment-form-header">
+                    <img src="{{.CurrentUser.Avatar}}" alt="" class="avatar avatar-sm">
+                    <textarea
+                        name="body"
+                        placeholder="Add a comment..."
+                        class="comment-input"
+                        required
+                        rows="3"
+                    ></textarea>
+                </div>
+                <div class="comment-form-footer">
+                    <button type="submit" class="btn btn-primary">Post Comment</button>
+                </div>
+            </form>
+            {{else}}
+            <div class="comment-login-prompt">
+                <p>Please <a href="/login?redirect=/posts/{{.Post.ID}}">login</a> or <a href="/register?redirect=/posts/{{.Post.ID}}">register</a> to comment.</p>
+            </div>
+            {{end}}
+
+            <!-- Comments List -->
+            <div class="comments-list" id="comments-list">
+                {{if .Comments}}
+                    {{range .Comments}}
+                        <article class="comment" data-comment-id="{{.ID}}">
+                            <div class="comment-avatar">
+                                <img src="{{.Avatar}}" alt="{{.UserName}}" class="avatar">
+                            </div>
+                            <div class="comment-content">
+                                <header class="comment-header">
+                                    <a href="/users/{{.UserID}}" class="comment-author">{{.UserName}}</a>
+                                    <time class="comment-time" datetime="{{.Created_At.Format "2006-01-02T15:04:05Z07:00"}}">
+                                        {{.Created_At.Format "Jan 2, 2006 at 3:04 PM"}}
+                                    </time>
+                                </header>
+                                <div class="comment-body">
+                                    {{.Body}}
+                                </div>
+                                {{if eq .CurrentUserID .UserID}}
+                                <footer class="comment-footer">
+                                    <a href="/comments/{{.ID}}/edit" class="comment-edit">Edit</a>
+                                    <span class="comment-separator">·</span>
+                                    <form action="/comments/{{.ID}}/delete" method="POST" class="comment-delete-form" onsubmit="return confirm('Delete this comment?')">
+                                        <button type="submit" class="comment-delete">Delete</button>
+                                    </form>
+                                </footer>
+                                {{end}}
+                            </div>
+                        </article>
+                    {{end}}
+                {{else}}
+                    <div class="empty-comments">
+                        <p>No comments yet. Be the first to share your thoughts!</p>
+                    </div>
+                {{end}}
+            </div>
+        </section>
+    </div>
+</div>
+{{end}}
+
+
+{{define "post-form"}}
+<div class="post-form-page">
+    <div class="container">
+        <header class="form-page-header">
+            <a href="/posts" class="back-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                Back to posts
+            </a>
+            <h1>{{if .Post}}Edit Post{{else}}Submit New Post{{end}}</h1>
+        </header>
+
+        <form action="{{if .Post}}/posts/{{.Post.ID}}/edit{{else}}/posts/new{{end}}" method="POST" class="post-form">
+            {{if .Errors}}
+                <div class="form-errors">
+                    {{range .Errors}}
+                        <p class="error">{{.}}</p>
+                    {{end}}
+                </div>
+            {{end}}
+
+            <div class="form-group">
+                <label for="title">Title <span class="required">*</span></label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    value="{{if .Post}}{{.Post.Title}}{{else}}{{.FormData.Title}}{{end}}"
+                    placeholder="Enter a descriptive title"
+                    required
+                    maxlength="255"
+                    class="form-input"
+                >
+                <p class="form-hint">Max 255 characters</p>
+            </div>
+
+            <div class="form-group">
+                <label for="url">URL <span class="required">*</span></label>
+                <input
+                    type="url"
+                    id="url"
+                    name="url"
+                    value="{{if .Post}}{{.Post.URL}}{{else}}{{.FormData.URL}}{{end}}"
+                    placeholder="https://example.com/article"
+                    required
+                    class="form-input"
+                >
+                <p class="form-hint">Must be a valid URL</p>
+            </div>
+
+            <div class="form-actions">
+                <a href="/posts" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    {{if .Post}}Update Post{{else}}Submit Post{{end}}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{{end}}
+
+
+{{define "post-form-partial"}}
+<form action="{{if .Post}}/posts/{{.Post.ID}}/edit{{else}}/posts/new{{end}}" method="POST" class="post-form">
+    {{if .Errors}}
+        <div class="form-errors">
+            {{range .Errors}}
+                <p class="error">{{.}}</p>
+            {{end}}
+        </div>
+    {{end}}
+
+    <div class="form-group">
+        <label for="title">Title <span class="required">*</span></label>
+        <input
+            type="text"
+            id="title"
+            name="title"
+            value="{{if .Post}}{{.Post.Title}}{{else}}{{.FormData.Title}}{{end}}"
+            placeholder="Enter a descriptive title"
+            required
+            maxlength="255"
+            class="form-input"
+        >
+    </div>
+
+    <div class="form-group">
+        <label for="url">URL <span class="required">*</span></label>
+        <input
+            type="url"
+            id="url"
+            name="url"
+            value="{{if .Post}}{{.Post.URL}}{{else}}{{.FormData.URL}}{{end}}"
+            placeholder="https://example.com/article"
+            required
+            class="form-input"
+        >
+    </div>
+
+    <div class="form-actions">
+        <a href="/posts" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+            {{if .Post}}Update Post{{else}}Submit Post{{end}}
+        </button>
+    </div>
+</form>
+{{end}}

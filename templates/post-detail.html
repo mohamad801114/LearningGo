@@ -1,0 +1,132 @@
+{{define "content"}}
+<div class="post-detail-page">
+    <div class="container">
+        <!-- Back Link -->
+        <a href="/posts" class="back-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            Back to posts
+        </a>
+
+        <article class="post-detail" data-post-id="{{.Post.ID}}">
+            <!-- Vote Section -->
+            <div class="post-detail-vote">
+                <form action="/posts/{{.Post.ID}}/vote" method="POST" class="vote-form">
+                    <button type="submit" class="vote-btn large" aria-label="Upvote">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 15l-6-6-6 6"></path>
+                        </svg>
+                        <span class="vote-count">{{.Post.VoteCount}}</span>
+                    </button>
+                    {{if not $.CurrentUser}}
+                        <p class="vote-hint">Login to vote</p>
+                    {{end}}
+                </form>
+            </div>
+
+            <div class="post-detail-content">
+                <header class="post-detail-header">
+                    <h1 class="post-detail-title">
+                        <a href="{{.Post.URL}}" target="_blank" rel="noopener noreferrer" class="post-detail-link">
+                            {{.Post.Title}}
+                        </a>
+                    </h1>
+
+                    <div class="post-detail-meta">
+                        <span class="post-detail-domain">{{.Post.URL}}</span>
+                        <span class="post-separator">·</span>
+                        <a href="/users/{{.Post.UserID}}" class="post-detail-author">{{.Post.UserName}}</a>
+                        <span class="post-separator">·</span>
+                        <time class="post-detail-time" datetime="{{.Post.Created_At.Format "2006-01-02T15:04:05Z07:00"}}">
+                            {{.Post.Created_At.Format "January 2, 2006 at 3:04 PM"}}
+                        </time>
+                        {{if eq $.CurrentUserID .Post.UserID}}
+                        <span class="post-separator">·</span>
+                        <a href="/posts/{{.Post.ID}}/edit" class="edit-link">Edit</a>
+                        {{end}}
+                    </div>
+                </header>
+
+                <div class="post-detail-link">
+                    <a href="{{.Post.URL}}" target="_blank" rel="noopener noreferrer" class="external-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <line x1="10" y1="14" x2="21" y2="3"></line>
+                        </svg>
+                        {{.Post.URL}}
+                    </a>
+                </div>
+            </div>
+        </article>
+
+        <!-- Comments Section -->
+        <section class="comments-section" id="comments">
+            <header class="comments-header">
+                <h2>{{len .Comments}} Comments</h2>
+            </header>
+
+            <!-- Add Comment Form -->
+            {{if $.CurrentUser}}
+            <form action="/posts/{{.Post.ID}}/comments" method="POST" class="comment-form" id="comment-form">
+                <div class="comment-form-header">
+                    <img src="{{$.CurrentUser.Profile.Avatar}}" alt="" class="avatar avatar-sm">
+                    <textarea
+                        name="body"
+                        placeholder="Add a comment..."
+                        class="comment-input"
+                        required
+                        rows="3"
+                    ></textarea>
+                </div>
+                <div class="comment-form-footer">
+                    <button type="submit" class="btn btn-primary">Post Comment</button>
+                </div>
+            </form>
+            {{else}}
+            <div class="comment-login-prompt">
+                <p>Please <a href="/login?redirect=/posts/{{.Post.ID}}">login</a> or <a href="/register?redirect=/posts/{{.Post.ID}}">register</a> to comment.</p>
+            </div>
+            {{end}}
+
+            <!-- Comments List -->
+            <div class="comments-list" id="comments-list">
+                {{if .Comments}}
+                    {{range .Comments}}
+                        <article class="comment" data-comment-id="{{.ID}}">
+                            <div class="comment-avatar">
+                                <img src="{{.Avatar}}" alt="{{.UserName}}" class="avatar">
+                            </div>
+                            <div class="comment-content">
+                                <header class="comment-header">
+                                    <a href="/users/{{.UserID}}" class="comment-author">{{.UserName}}</a>
+                                    <time class="comment-time" datetime="{{.Created_At.Format "2006-01-02T15:04:05Z07:00"}}">
+                                        {{.Created_At.Format "Jan 2, 2006 at 3:04 PM"}}
+                                    </time>
+                                </header>
+                                <div class="comment-body">
+                                    {{.Body}}
+                                </div>
+                                {{if eq $.CurrentUserID .UserID}}
+                                <footer class="comment-footer">
+                                    <a href="/comments/{{.ID}}/edit" class="comment-edit">Edit</a>
+                                    <span class="comment-separator">·</span>
+                                    <form action="/comments/{{.ID}}/delete" method="POST" class="comment-delete-form" onsubmit="return confirm('Delete this comment?')">
+                                        <button type="submit" class="comment-delete">Delete</button>
+                                    </form>
+                                </footer>
+                                {{end}}
+                            </div>
+                        </article>
+                    {{end}}
+                {{else}}
+                    <div class="empty-comments">
+                        <p>No comments yet. Be the first to share your thoughts!</p>
+                    </div>
+                {{end}}
+            </div>
+        </section>
+    </div>
+</div>
+{{end}}
